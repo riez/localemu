@@ -17,6 +17,9 @@ the account's default event bus so EventBridge rules can react to it. This
 is also what lets a GuardDuty -> EventBridge -> Lambda teaching pipeline
 run against the *real* AWS API end to end, with no synthetic
 ``events put-events`` workaround required.
+
+The Malware Protection for S3 plan API and ``SendObjectMalwareScan`` are
+also native; see ``malware_protection``.
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ from localemu.aws.skeleton import DispatchTable, Skeleton
 from localemu.services.moto import _proxy_moto
 from localemu.services.plugins import Service, ServiceLifecycleHook
 
-from . import findings_store
+from . import findings_store, malware_protection
 
 LOG = logging.getLogger(__name__)
 
@@ -227,6 +230,12 @@ _INTERCEPTED_OPS = {
     "GetFindingsStatistics": _handle_get_findings_statistics,
     "ListFilters": _handle_list_filters,
     "DeleteDetector": _handle_delete_detector,
+    "CreateMalwareProtectionPlan": malware_protection.handle_create_plan,
+    "GetMalwareProtectionPlan": malware_protection.handle_get_plan,
+    "ListMalwareProtectionPlans": malware_protection.handle_list_plans,
+    "UpdateMalwareProtectionPlan": malware_protection.handle_update_plan,
+    "DeleteMalwareProtectionPlan": malware_protection.handle_delete_plan,
+    "SendObjectMalwareScan": malware_protection.handle_send_object_malware_scan,
 }
 
 

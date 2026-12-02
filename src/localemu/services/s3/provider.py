@@ -471,6 +471,18 @@ class S3Provider(S3Api, ServiceLifecycleHook):
                 s3_notif_ctx, s3_bucket.notification_configuration
             )
 
+    @staticmethod
+    def _dispatch_malware_scan(s3_bucket: S3Bucket, s3_object: S3Object) -> None:
+        """Hand a newly created object to GuardDuty Malware Protection for S3."""
+        from localemu.services.guardduty.malware_protection import on_s3_object_created
+
+        on_s3_object_created(
+            account_id=s3_bucket.bucket_account_id,
+            bucket_name=s3_bucket.name,
+            key=s3_object.key,
+            version_id=s3_object.version_id,
+        )
+
     def _verify_notification_configuration(
         self,
         notification_configuration: NotificationConfiguration,
@@ -1016,6 +1028,7 @@ class S3Provider(S3Api, ServiceLifecycleHook):
             response["SSECustomerKeyMD5"] = sse_c_key_md5
 
         self._notify(context, s3_bucket=s3_bucket, s3_object=s3_object)
+        self._dispatch_malware_scan(s3_bucket, s3_object)
 
         # Dispatch replication for any rule matching this key. No-op when
         # the bucket has no ReplicationConfiguration; sets source
@@ -1864,6 +1877,7 @@ class S3Provider(S3Api, ServiceLifecycleHook):
 
         # RequestCharged: Optional[RequestCharged] # TODO
         self._notify(context, s3_bucket=dest_s3_bucket, s3_object=s3_object)
+        self._dispatch_malware_scan(dest_s3_bucket, s3_object)
 
         # Replication hook: a CopyObject-into-source is a fresh source
         # write and triggers replication just like PutObject would.
@@ -3022,6 +3036,7 @@ class S3Provider(S3Api, ServiceLifecycleHook):
         add_encryption_to_response(response, s3_object=s3_object)
 
         self._notify(context, s3_bucket=s3_bucket, s3_object=s3_object)
+        self._dispatch_malware_scan(s3_bucket, s3_object)
 
         # CompleteMultipartUpload terminates a multipart write; the
         # finalized version is a fresh source write for replication
@@ -5039,6 +5054,7 @@ class S3Provider(S3Api, ServiceLifecycleHook):
         add_encryption_to_response(response, s3_object=s3_object)
 
         self._notify(context, s3_bucket=s3_bucket, s3_object=s3_object)
+        self._dispatch_malware_scan(s3_bucket, s3_object)
 
         if response["StatusCode"] == "201":
             # if the StatusCode is 201, S3 returns an XML body with additional information

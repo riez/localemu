@@ -356,6 +356,30 @@ yourself (dev machines commonly run 16–64GB):
 | 32GB | `mixtral:8x7b`, `gemma3:27b`, `qwen3:32b`, `deepseek-r1:32b` (a *distillation*, not the real 671B R1) |
 | 64GB | `llama3.3:70b`, `qwen3-next` (tight) |
 
+## GuardDuty Malware Protection for S3
+
+Malware Protection plans (`CreateMalwareProtectionPlan`, `Get`, `List`, `Update`, `Delete`) protect a bucket, optionally narrowed to up to five key prefixes. Objects written under a protected prefix by PutObject, CompleteMultipartUpload, POST upload or CopyObject are scanned asynchronously, and with the tagging action enabled the verdict is merged into the object's tags as `GuardDutyMalwareScanStatus`. `SendObjectMalwareScan` rescans any object in a protected bucket on demand. Prefix changes take effect on the live plan.
+
+```bash
+aws --endpoint-url http://localhost:4566 guardduty create-malware-protection-plan \
+  --role arn:aws:iam::000000000000:role/guardduty-malware-protection \
+  --protected-resource '{"S3Bucket":{"BucketName":"uploads","ObjectPrefixes":["quarantine/"]}}' \
+  --actions '{"Tagging":{"Status":"ENABLED"}}'
+```
+
+Verdicts are deterministic, derived from the object bytes (nested zip archives and MIME parts of `.eml` files are expanded):
+
+| Content | `GuardDutyMalwareScanStatus` |
+|---|---|
+| EICAR test string | `THREATS_FOUND` |
+| Password-protected PDF or encrypted zip entry | `UNSUPPORTED` |
+| `LOCALEMU-GUARDDUTY-FAILED` | `FAILED` |
+| `LOCALEMU-GUARDDUTY-ACCESS-DENIED` | `ACCESS_DENIED` |
+| `LOCALEMU-GUARDDUTY-NO-RESULT` | never tagged (stalled scan) |
+| anything else | `NO_THREATS_FOUND` |
+
+`GUARDDUTY_MALWARE_SCAN_DELAY` sets the seconds between the write and the tag (default `1`).
+
 ## 133 Supported Services
 
 Run `localemu services` to see the full list. Key services include: ACM, API Gateway, AppSync, Athena, Backup, Batch, Bedrock, Bedrock Runtime, CloudFormation, CloudFront, CloudTrail, CloudWatch, CodeBuild, CodeCommit, CodeDeploy, CodePipeline, Cognito, Config, DynamoDB, EC2, ECR, ECS, EFS, EKS, ElastiCache, ELB, ELBv2, Elasticsearch, EMR, EventBridge, Firehose, FSx, Glacier, Glue, GuardDuty, IAM, IoT, Kafka, Kinesis, KMS, Lambda, CloudWatch Logs, Neptune, OpenSearch, Organizations, Pipes, RDS, Redshift, Rekognition, Resource Groups, Route53, S3, SageMaker, Scheduler, Secrets Manager, SES, SESv2, SNS, SQS, SSM, Step Functions, STS, Textract, Transfer, WAFv2, X-Ray, and more.

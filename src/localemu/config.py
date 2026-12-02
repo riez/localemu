@@ -1166,6 +1166,12 @@ S3_SKIP_KMS_KEY_VALIDATION = is_env_not_false("S3_SKIP_KMS_KEY_VALIDATION")
 # Production-parity testing .
 S3_STRICT_PRESIGNED_VALIDATION = is_env_true("S3_STRICT_PRESIGNED_VALIDATION")
 
+# PUBLIC: 1 (default)
+# Seconds between an object landing under a GuardDuty Malware Protection plan
+# (or a SendObjectMalwareScan call) and the GuardDutyMalwareScanStatus tag
+# being written. Real GuardDuty takes seconds to minutes; 0 tags right away.
+GUARDDUTY_MALWARE_SCAN_DELAY = float(os.environ.get("GUARDDUTY_MALWARE_SCAN_DELAY") or "1")
+
 # PUBLIC: 2000 (default)
 # Allows increasing the default char limit for truncation of lambda log lines when printed in the console.
 # This does not affect the logs processing in CloudWatch.
@@ -1329,6 +1335,7 @@ CONFIG_ENV_VARS = [
     "GATEWAY_LISTEN",
     "GATEWAY_SERVER",
     "GATEWAY_WORKER_THREAD_COUNT",
+    "GUARDDUTY_MALWARE_SCAN_DELAY",
     "HOSTNAME",
     "HOSTNAME_FROM_LAMBDA",
     "IN_MEMORY_CLIENT",
